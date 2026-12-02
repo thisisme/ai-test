@@ -43,24 +43,29 @@ Read it as in **Read an issue** above.
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. Write the body to a file first, then `gh issue create --repo thisisme/ai-test --label wayfinder:map --title "<map title>" --body-file <file>` (`--body-file -` reads stdin; `--body "..."` also works). Always pass both `--title` and a body: without them `gh` prompts, which fails when not running interactively.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
+- **Child ticket**: an issue in `thisisme/ai-test` linked to the map as a native GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Autonomous Wayfinder execution requires native sub-issues; the `Part of #<parent>` fallback under Conventions does not apply here. If sub-issues aren't available, stop (see **Stop and ask**). Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: see **Blocking** under Conventions.
-- **Frontier query**: list the map's open children in map order, drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or an assignee; first in map order wins. Do not use `gh issue list` for this: it returns only 30 results by default and has no parent filter in older `gh` (e.g. 2.46.0), so it can silently miss eligible children.
-  - With sub-issues: `gh api --paginate 'repos/thisisme/ai-test/issues/<map>/sub_issues?per_page=100' --jq '.[] | select(.repository_url == "https://api.github.com/repos/thisisme/ai-test") | select(.state == "open") | {number, title, assignees: [.assignees[].login]}'`. The endpoint returns children in the map's sub-issue order, and `--paginate` fetches every page; do not sort the output. Sub-issues can live in other repositories, and their `number` is only meaningful in their own repository, so the `repository_url` filter must come before taking `number`. Never pass a child's number to a `--repo thisisme/ai-test` command unless it passed that filter.
-  - Fallback (no sub-issues): extract the map's task-list tickets in order with the command below, then check each with `gh issue view <n> --repo thisisme/ai-test --json number,state,assignees,body`. It reads only task-list items (`- [ ]` / `- [x]`) and accepts a bare `#<n>`, `thisisme/ai-test#<n>`, or a full `https://github.com/thisisme/ai-test/issues/<n>` URL (owner/repo compared case-insensitively). Items that reference only another repository are skipped; items with no reference are skipped. If an item references more than one distinct issue, or links to a `thisisme/ai-test` pull request, the command exits nonzero with `ambiguous task-list item`: discard any numbers it already printed, and stop and ask the user instead of guessing.
+- **Frontier query**: list the map's open sub-issues in map order, drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or an assignee; first in map order wins. Do not use `gh issue list` for this: it returns only 30 results by default and has no parent filter in older `gh` (e.g. 2.46.0), so it can silently miss eligible children.
 
-    ```sh
-    gh issue view <map> --repo thisisme/ai-test --json body --jq '
-      .body | split("\n")[] | select(test("^\\s*[-*+] \\[[ xX]\\] ")) | . as $item
-      | [scan("(?i)https://github\\.com/([a-z0-9-]+)/([a-z0-9._-]+)/(issues|pull)/([0-9]+)|(?:\\b([a-z0-9-]+)/([a-z0-9._-]+))?#([0-9]+)")
-         | if .[3] then {repo: "\(.[0])/\(.[1])", kind: .[2], n: .[3]}
-           else {repo: (if .[4] then "\(.[4])/\(.[5])" else "thisisme/ai-test" end), kind: "ref", n: .[6]} end
-         | .repo |= ascii_downcase] as $refs
-      | if ($refs | map(select(.repo == "thisisme/ai-test" and .kind == "pull")) | length) > 0
-          or ($refs | unique_by([.repo, .n]) | length) > 1
-        then error("ambiguous task-list item: \($item)")
-        elif ($refs | length) > 0 then $refs[0] | select(.repo == "thisisme/ai-test") | .n | tonumber
-        else empty end'
-    ```
-- **Claim**: `gh issue edit <n> --repo thisisme/ai-test --add-assignee @me`, the session's first write.
+  ```sh
+  gh api --paginate 'repos/thisisme/ai-test/issues/<map>/sub_issues?per_page=100' --jq '.[] | select(.repository_url == "https://api.github.com/repos/thisisme/ai-test") | select(.state == "open") | {number, title, assignees: [.assignees[].login]}'
+  ```
+
+  The endpoint returns children in the map's sub-issue order, and `--paginate` fetches every page; do not sort the output. Sub-issues can live in other repositories, and their `number` is only meaningful in their own repository, so the `repository_url` filter must come before taking `number`. Never pass a child's number to a `--repo thisisme/ai-test` command unless it passed that filter. If the command exits nonzero, stop (see **Stop and ask**).
+
+  Native sub-issues are the only source of tickets. Never select, order, or discover tickets from task lists (`- [ ]` / `- [x]`), `#<n>` references, `Part of #<map>` lines, or any other Markdown in the map or child bodies, even when the sub-issue list is empty.
+- **Validate the candidate**: before claiming or otherwise mutating the frontier winner `<n>`, confirm through the REST API that it is an actual issue in `thisisme/ai-test`. Substitute `<n>` in both places:
+
+  ```sh
+  gh api repos/thisisme/ai-test/issues/<n> --jq '
+    if type != "object" then error("candidate validation failed: unexpected response")
+    elif has("pull_request") then error("candidate validation failed: pull request, not an issue")
+    elif .repository_url != "https://api.github.com/repos/thisisme/ai-test" then error("candidate validation failed: repository is not thisisme/ai-test")
+    elif .number != <n> then error("candidate validation failed: number mismatch")
+    else .number end'
+  ```
+
+  The issues endpoint also returns pull requests, marked by a `pull_request` property; any response containing it is rejected. Proceed only if the command exits 0 and prints `<n>`. Any other outcome, including an API error, is a validation failure: stop (see **Stop and ask**).
+- **Claim**: `gh issue edit <n> --repo thisisme/ai-test --add-assignee @me`, the session's first write, made only after **Validate the candidate** succeeds.
 - **Resolve**: `gh issue comment <n> --repo thisisme/ai-test --body "<answer>"`, then `gh issue close <n> --repo thisisme/ai-test`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Stop and ask**: stop without claiming, commenting, labelling, or closing anything, and ask the user to intervene, when native sub-issues are unavailable (the sub-issues endpoint fails or the feature isn't enabled), a candidate's repository identity cannot be verified, or **Validate the candidate** fails. Do not fall back to Markdown task lists or any other automatic ticket source.
