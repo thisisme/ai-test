@@ -152,5 +152,44 @@ class PowerTests(unittest.TestCase):
                     calculator.power(base, exponent)
 
 
+class ModuloTests(unittest.TestCase):
+    def test_remainder_of_positive_integers(self):
+        self.assertEqual(calculator.modulo(7, 3), 1)
+        self.assertEqual(calculator.modulo(9, 3), 0)
+        self.assertEqual(calculator.modulo(2, 5), 2)
+
+    def test_result_takes_the_sign_of_the_divisor(self):
+        cases = [
+            ((-7, 3), 2),
+            ((7, -3), -2),
+            ((-7, -3), -1),
+            ((-9, 3), 0),
+            ((0, -4), 0),
+        ]
+        for (a, b), expected in cases:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(calculator.modulo(a, b), expected)
+
+    def test_floating_point_operands(self):
+        cases = [
+            ((7.5, 2), 1.5),
+            ((5.5, 2.5), 0.5),
+            ((7, 2.5), 2.0),
+            ((-7.5, 2), 0.5),
+            ((7.5, -2), -0.5),
+            ((-7.5, -2), -1.5),
+        ]
+        for (a, b), expected in cases:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(calculator.modulo(a, b), expected)
+
+    def test_zero_divisor_raises_zero_division_error(self):
+        cases = [(1, 0), (0, 0), (-5, 0), (1.5, 0.0), (-2, -0.0)]
+        for a, b in cases:
+            with self.subTest(a=a, b=b):
+                with self.assertRaises(ZeroDivisionError):
+                    calculator.modulo(a, b)
+
+
 if __name__ == "__main__":
     unittest.main()
