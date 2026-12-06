@@ -113,6 +113,16 @@ class PowerTests(unittest.TestCase):
         self.assertEqual(calculator.power(5, 1), 5)
         self.assertEqual(calculator.power(10, 20), 100_000_000_000_000_000_000)
 
+    def test_integer_base_and_positive_exponent_returns_an_int(self):
+        result = calculator.power(2, 3)
+        self.assertIs(type(result), int)
+        self.assertEqual(result, 8)
+
+    def test_integer_base_and_negative_exponent_returns_a_float(self):
+        result = calculator.power(2, -3)
+        self.assertIs(type(result), float)
+        self.assertEqual(result, 0.125)
+
     def test_zero_exponent_returns_one(self):
         self.assertEqual(calculator.power(7, 0), 1)
         self.assertEqual(calculator.power(-3, 0), 1)
