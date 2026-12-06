@@ -1,3 +1,46 @@
 # Agent Test
 
 Autonomous development and code review test project.
+
+## Calculator library
+
+`calculator.py` is a small calculator library that uses only the Python
+standard library. It provides four functions, each taking two numbers
+(`int` or `float`, positive, negative or zero):
+
+| Function             | Result                    |
+| -------------------- | ------------------------- |
+| `add(a, b)`          | `a + b`                   |
+| `subtract(a, b)`     | `a - b`                   |
+| `multiply(a, b)`     | `a * b`                   |
+| `divide(a, b)`       | `a / b` (true division)   |
+
+`divide` always performs true division, so `divide(7, 2)` returns `3.5`.
+Dividing by zero (`0`, `0.0` or `-0.0`) raises `ZeroDivisionError`.
+
+### Usage
+
+Run from the repository root (Python 3):
+
+```python
+import calculator
+
+calculator.add(2, 3)          # 5
+calculator.subtract(4, 10)    # -6
+calculator.multiply(-1.5, 2)  # -3.0
+calculator.divide(7, 2)       # 3.5
+
+try:
+    calculator.divide(1, 0)
+except ZeroDivisionError:
+    print("Cannot divide by zero")
+```
+
+### Running the tests
+
+The unit tests live in `tests/` and use the standard-library `unittest`
+module. From the repository root, run:
+
+```sh
+python3 -m unittest discover -v
+```
