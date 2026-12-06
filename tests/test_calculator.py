@@ -64,6 +64,18 @@ class DivideTests(unittest.TestCase):
     def test_divides_two_integers(self):
         self.assertEqual(calculator.divide(12, 4), 3)
 
+    def test_whole_number_result_is_a_float(self):
+        cases = [
+            ((12, 4), 3.0),
+            ((-9, 3), -3.0),
+            ((0, 5), 0.0),
+        ]
+        for (a, b), expected in cases:
+            with self.subTest(a=a, b=b):
+                result = calculator.divide(a, b)
+                self.assertIsInstance(result, float)
+                self.assertEqual(result, expected)
+
     def test_integer_division_is_true_division(self):
         self.assertEqual(calculator.divide(7, 2), 3.5)
 
