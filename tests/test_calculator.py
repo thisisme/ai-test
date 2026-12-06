@@ -107,5 +107,40 @@ class DivideTests(unittest.TestCase):
             calculator.divide(0, 0)
 
 
+class PowerTests(unittest.TestCase):
+    def test_raises_to_positive_integer_exponent(self):
+        self.assertEqual(calculator.power(2, 3), 8)
+        self.assertEqual(calculator.power(5, 1), 5)
+        self.assertEqual(calculator.power(10, 20), 100_000_000_000_000_000_000)
+
+    def test_zero_exponent_returns_one(self):
+        self.assertEqual(calculator.power(7, 0), 1)
+        self.assertEqual(calculator.power(-3, 0), 1)
+        self.assertEqual(calculator.power(2.5, 0), 1)
+        self.assertEqual(calculator.power(0, 0), 1)
+
+    def test_negative_exponent_returns_reciprocal(self):
+        self.assertEqual(calculator.power(2, -1), 0.5)
+        self.assertEqual(calculator.power(2, -3), 0.125)
+        self.assertEqual(calculator.power(-2, -2), 0.25)
+
+    def test_negative_base(self):
+        self.assertEqual(calculator.power(-2, 2), 4)
+        self.assertEqual(calculator.power(-2, 3), -8)
+        self.assertEqual(calculator.power(-1.5, 2), 2.25)
+
+    def test_fractional_exponent_with_positive_base(self):
+        self.assertEqual(calculator.power(9, 0.5), 3.0)
+        self.assertAlmostEqual(calculator.power(8, 1 / 3), 2.0)
+        self.assertAlmostEqual(calculator.power(2, 1.5), 2.8284271247461903)
+
+    def test_zero_to_negative_exponent_raises_zero_division_error(self):
+        cases = [(0, -1), (0, -2.5), (0.0, -1), (-0.0, -3)]
+        for base, exponent in cases:
+            with self.subTest(base=base, exponent=exponent):
+                with self.assertRaises(ZeroDivisionError):
+                    calculator.power(base, exponent)
+
+
 if __name__ == "__main__":
     unittest.main()
