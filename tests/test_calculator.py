@@ -1,0 +1,99 @@
+import unittest
+
+import calculator
+
+
+class AddTests(unittest.TestCase):
+    def test_adds_two_integers(self):
+        self.assertEqual(calculator.add(2, 3), 5)
+
+    def test_adds_floats(self):
+        self.assertAlmostEqual(calculator.add(0.1, 0.2), 0.3)
+
+    def test_adds_integer_and_float(self):
+        self.assertEqual(calculator.add(2, 0.5), 2.5)
+
+    def test_adds_negative_values(self):
+        self.assertEqual(calculator.add(-4, -6), -10)
+        self.assertEqual(calculator.add(-4, 6), 2)
+
+    def test_adding_zero_returns_other_operand(self):
+        self.assertEqual(calculator.add(7, 0), 7)
+
+    def test_adds_large_integers_exactly(self):
+        self.assertEqual(
+            calculator.add(10**20, 1), 100_000_000_000_000_000_001
+        )
+
+
+class SubtractTests(unittest.TestCase):
+    def test_subtracts_two_integers(self):
+        self.assertEqual(calculator.subtract(10, 4), 6)
+
+    def test_result_can_be_negative(self):
+        self.assertEqual(calculator.subtract(4, 10), -6)
+
+    def test_subtracts_floats(self):
+        self.assertAlmostEqual(calculator.subtract(5.5, 2.25), 3.25)
+
+    def test_subtracts_negative_values(self):
+        self.assertEqual(calculator.subtract(-3, -8), 5)
+
+    def test_subtracting_a_value_from_itself_is_zero(self):
+        self.assertEqual(calculator.subtract(9.75, 9.75), 0)
+
+
+class MultiplyTests(unittest.TestCase):
+    def test_multiplies_two_integers(self):
+        self.assertEqual(calculator.multiply(6, 7), 42)
+
+    def test_multiplies_floats(self):
+        self.assertAlmostEqual(calculator.multiply(1.5, 2.5), 3.75)
+
+    def test_negative_times_positive_is_negative(self):
+        self.assertEqual(calculator.multiply(-3, 4), -12)
+
+    def test_negative_times_negative_is_positive(self):
+        self.assertEqual(calculator.multiply(-3, -4), 12)
+
+    def test_multiplying_by_zero_is_zero(self):
+        self.assertEqual(calculator.multiply(123.4, 0), 0)
+
+
+class DivideTests(unittest.TestCase):
+    def test_divides_two_integers(self):
+        self.assertEqual(calculator.divide(12, 4), 3)
+
+    def test_integer_division_is_true_division(self):
+        self.assertEqual(calculator.divide(7, 2), 3.5)
+
+    def test_divides_floats(self):
+        self.assertAlmostEqual(calculator.divide(7.5, 2.5), 3.0)
+
+    def test_divides_negative_values(self):
+        self.assertEqual(calculator.divide(-9, 3), -3)
+        self.assertEqual(calculator.divide(9, -3), -3)
+        self.assertEqual(calculator.divide(-9, -3), 3)
+
+    def test_zero_divided_by_number_is_zero(self):
+        self.assertEqual(calculator.divide(0, 5), 0)
+
+    def test_dividing_by_integer_zero_raises_zero_division_error(self):
+        with self.assertRaises(ZeroDivisionError):
+            calculator.divide(1, 0)
+
+    def test_dividing_by_float_zero_raises_zero_division_error(self):
+        with self.assertRaises(ZeroDivisionError):
+            calculator.divide(1.5, 0.0)
+
+    def test_dividing_by_negative_zero_raises_zero_division_error(self):
+        with self.assertRaises(ZeroDivisionError):
+            calculator.divide(-2, -0.0)
+
+    def test_dividing_zero_by_zero_raises_zero_division_error(self):
+        with self.assertRaises(ZeroDivisionError):
+            calculator.divide(0, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
