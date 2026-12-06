@@ -23,3 +23,8 @@ def divide(a, b):
     is ``3.5``). Raises ``ZeroDivisionError`` when ``b`` is zero.
     """
     return a / b
+
+
+def power(base, exponent):
+    """Return ``base`` raised to ``exponent`` (``base ** exponent``)."""
+    return base ** exponent
